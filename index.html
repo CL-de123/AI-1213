@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <title>今天喝哪家？｜飲料轉盤</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="preconnect" href="https://tile.openstreetmap.org">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="回到首頁">
+      <span class="brand-mark" aria-hidden="true">TEA</span>
+      <span>今天喝哪家？<small>飲料轉盤</small></span>
+    </a>
+    <button class="button button-quiet" id="admin-toggle" type="button">管理者工具</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">TAICHUNG · FENGYUAN</p>
+        <h1>今天的好喝，<br><span>交給轉盤決定。</span></h1>
+        <p class="hero-copy">以豐原北陽路 367 號為中心，找找附近 5 公里內的飲料店。</p>
+        <div class="location-line">
+          <span class="location-dot" aria-hidden="true"></span>
+          <span id="location-status" role="status">正在載入你訂附近店家…</span>
+          <a class="text-button" href="https://order.nidin.shop/search?method=nearby" target="_blank" rel="noopener noreferrer">查看你訂最新清單 ↗</a>
+        </div>
+      </div>
+      <div class="hero-stats" aria-label="搜尋範圍">
+        <span class="stat-number">5<span>km</span></span>
+        <span class="stat-label">今日附近店家</span>
+        <span class="stat-count" id="store-count">載入中</span>
+      </div>
+    </section>
+
+    <section class="workspace" aria-label="飲料店轉盤與地圖">
+      <div class="panel wheel-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">LET'S SPIN</p>
+            <h2>轉出今天的飲料</h2>
+          </div>
+          <span class="round-icon" aria-hidden="true">↗</span>
+        </div>
+        <div class="wheel-wrap">
+          <span class="wheel-pointer" aria-hidden="true"></span>
+          <div class="wheel" id="wheel" aria-label="飲料店轉盤"></div>
+          <div class="wheel-center" aria-hidden="true"><span>今天<br>喝哪家</span></div>
+        </div>
+        <button class="button button-primary spin-button" id="spin-button" type="button" disabled>
+          <span aria-hidden="true">✦</span> 幫我決定
+        </button>
+        <p class="wheel-hint" id="wheel-hint">載入附近店家後就可以開始轉囉</p>
+        <div class="winner" id="winner" aria-live="polite" hidden></div>
+      </div>
+
+      <div class="panel map-panel">
+        <div class="section-heading map-heading">
+          <div>
+            <p class="eyebrow">NEARBY ON THE MAP</p>
+            <h2>附近地圖</h2>
+          </div>
+          <span class="map-radius">中心點周圍 5 km</span>
+        </div>
+        <div id="map" role="application" aria-label="北陽路 367 號附近飲料店地圖"></div>
+        <p class="map-attribution">地圖 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap 貢獻者</a> · 店家與菜單：<a href="https://order.nidin.shop/search?method=nearby" target="_blank" rel="noreferrer">你訂</a></p>
+      </div>
+    </section>
+
+    <section class="lower-grid">
+      <section class="panel store-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">PICK YOUR FAVORITE</p>
+            <h2>5 公里內的飲料店</h2>
+          </div>
+          <span class="result-count" id="list-count">0 家</span>
+        </div>
+        <div class="store-list" id="store-list">
+          <div class="empty-state">正在載入你訂店家清單…</div>
+        </div>
+        <p class="data-note">店家與菜單連結整理自 <a href="https://order.nidin.shop/search?method=nearby" target="_blank" rel="noreferrer">你訂附近搜尋</a>（2026/12/13 快照，非即時同步）；僅列出平台上架店家。初始距離採你訂顯示的約略距離，拖曳地圖中心後改為直線距離。免運標示與外送門檻請以店家頁面為準。</p>
+      </section>
+
+      <aside class="panel activity-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">SPIN HISTORY</p>
+            <h2>轉盤紀錄</h2>
+          </div>
+          <span class="history-icon" aria-hidden="true">↻</span>
+        </div>
+        <div class="popular-card" id="popular-card">
+          <span class="popular-label">目前人氣王</span>
+          <strong id="popular-name">尚無紀錄</strong>
+          <span id="popular-count">轉動轉盤，累積人氣</span>
+        </div>
+        <ol class="history-list" id="history-list">
+          <li class="empty-history">還沒有轉盤紀錄</li>
+        </ol>
+        <p class="data-note">紀錄僅保存在這個瀏覽器。跨裝置／同事共用需要接上伺服器。</p>
+      </aside>
+    </section>
+
+    <section class="panel admin-panel" id="admin-panel" hidden>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">LOCAL ADMIN TOOLS</p>
+          <h2>店家與紀錄管理</h2>
+        </div>
+        <button class="button button-quiet" id="close-admin" type="button">收合</button>
+      </div>
+      <p class="admin-notice">新增／編輯資料及轉盤紀錄會保存在目前瀏覽器的 localStorage。此純前端頁面沒有登入保護，也不會自動同步給其他同事；正式共用需建置具權限控管的後端。</p>
+      <div class="admin-actions">
+        <button class="button button-primary" id="add-store" type="button">＋ 新增店家</button>
+        <button class="button button-outline" id="export-history" type="button">匯出轉盤紀錄 CSV</button>
+      </div>
+      <div class="admin-store-list" id="admin-store-list"></div>
+      <form class="store-form" id="store-form" hidden>
+        <h3 id="form-title">新增店家</h3>
+        <input type="hidden" id="edit-store-id">
+        <div class="form-grid">
+          <label>店家名稱<input id="field-name" name="name" required maxlength="80"></label>
+          <label>官網／菜單網址<input id="field-url" name="url" type="url" placeholder="https://"></label>
+          <label>外送門檻（元）<input id="field-minimum" name="minimum" type="number" min="0" step="1" placeholder="例如 500"></label>
+          <label>外送條件補充<input id="field-delivery" name="delivery" maxlength="160" placeholder="例如滿額免運、外送平台"></label>
+          <label>緯度<input id="field-lat" name="lat" type="number" step="any" min="-90" max="90" placeholder="點地圖選擇位置"></label>
+          <label>經度<input id="field-lng" name="lng" type="number" step="any" min="-180" max="180" placeholder="點地圖選擇位置"></label>
+        </div>
+        <p class="form-hint">可在右側地圖點一下設定座標；座標位於搜尋範圍外的店家不會出現在轉盤中。</p>
+        <div class="form-actions">
+          <button class="button button-primary" type="submit">儲存店家</button>
+          <button class="button button-quiet" id="cancel-form" type="button">取消</button>
+          <button class="button button-danger" id="delete-store" type="button" hidden>刪除此店家</button>
+        </div>
+        <p class="form-message" id="form-message" role="status"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <span>一杯好喝的，讓今天剛剛好。</span>
+    <span>Made for the team · Fengyuan, Taiwan</span>
+  </footer>
+</body>
+</html>
