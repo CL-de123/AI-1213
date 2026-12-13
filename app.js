@@ -174,11 +174,32 @@
       $("store-list").innerHTML = '<div class="empty-state">這個範圍目前沒有找到飲料店資料。<br>可重新搜尋，或由管理者手動新增。</div>';
       return;
     }
-    $("store-list").innerHTML = stores.map((store) => {
+    const sortMode = $("store-sort").value;
+    const displayedStores = [...stores];
+    if (sortMode === "minimum-asc" || sortMode === "minimum-desc") {
+      const direction = sortMode === "minimum-asc" ? 1 : -1;
+      const minimumAmount = (store) => {
+        if (store.minimum === "" || store.minimum == null) return null;
+        const amount = Number(store.minimum);
+        return Number.isFinite(amount) && amount >= 0 ? amount : null;
+      };
+      displayedStores.sort((a, b) => {
+        const amountA = minimumAmount(a);
+        const amountB = minimumAmount(b);
+        if (amountA == null || amountB == null) {
+          if (amountA == null && amountB == null) return a.distance - b.distance;
+          return amountA == null ? 1 : -1;
+        }
+        return direction * (amountA - amountB) || a.distance - b.distance;
+      });
+    }
+    $("store-list").innerHTML = displayedStores.map((store) => {
       const url = store.url ? safeUrl(store.url) : "";
-      const delivery = store.minimum !== "" && store.minimum != null
+      const hasMinimum = store.minimum !== "" && store.minimum != null &&
+        Number.isFinite(Number(store.minimum)) && Number(store.minimum) >= 0;
+      const delivery = hasMinimum
         ? `外送門檻 $${escapeHtml(store.minimum)}${store.delivery ? ` · ${escapeHtml(store.delivery)}` : ""}`
-        : store.delivery ? escapeHtml(store.delivery) : "";
+        : `未標示外送門檻${store.delivery ? ` · ${escapeHtml(store.delivery)}` : ""}`;
       const searchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${store.name} 豐原`)}`;
       const menuLabel = store.source === "nidin" ? "你訂菜單 ↗" : "官網／菜單 ↗";
       return `<article class="store-card">
@@ -791,6 +812,7 @@
   async function initialize() {
     renderHistory();
     $("spin-button").addEventListener("click", spinWheel);
+    $("store-sort").addEventListener("change", renderStores);
     $("admin-toggle").addEventListener("click", () => {
       $("admin-panel").hidden = !$("admin-panel").hidden;
       if (!$("admin-panel").hidden) $("admin-panel").scrollIntoView({ behavior: "smooth" });
