@@ -2,26 +2,27 @@
   "use strict";
 
   const CENTER_ADDRESS = "北陽路 367 號, 豐原區, 臺中市, 臺灣";
-  const FALLBACK_CENTER = { lat: 24.2510485, lng: 120.7373299 };
+  const PHOTON_API = "https://photon.komoot.io/api/";
+  const FALLBACK_CENTER = { lat: 24.2520428, lng: 120.738943 };
   const SEARCH_RADIUS_METERS = 5000;
   const NIDIN_STORES = [
-    { id: "nidin-22065", name: "TEATOP第一味 豐原水源店", url: "https://order.nidin.shop/menu/22065", lat: 24.2555509, lng: 120.7413865, nidinDistance: 0.6, delivery: "你訂頁面標示免運" },
-    { id: "nidin-1449", name: "TEATOP第一味 豐原豐東店", url: "https://order.nidin.shop/menu/1449", lat: 24.248463, lng: 120.7301249, nidinDistance: 1.3, delivery: "你訂頁面標示免運" },
-    { id: "nidin-23698", name: "台茶1号 豐原豐東店", url: "https://order.nidin.shop/menu/23698", lat: 24.2461348, lng: 120.7287516, nidinDistance: 1.6, delivery: "你訂頁面標示免運" },
-    { id: "nidin-27409", name: "CoCo都可 豐原南陽店", url: "https://order.nidin.shop/menu/27409", lat: 24.2454063, lng: 120.7273467, nidinDistance: 1.9, delivery: "你訂頁面標示免運" },
-    { id: "nidin-29575", name: "十二韻 豐原南陽店", url: "https://order.nidin.shop/menu/29575", lat: 24.2449871, lng: 120.7271576, nidinDistance: 1.9, delivery: "你訂頁面標示免運" },
-    { id: "nidin-23764", name: "得正 豐原南陽計劃", url: "https://order.nidin.shop/menu/23764", lat: 24.245431, lng: 120.726656, nidinDistance: 1.9, delivery: "你訂頁面標示免運" },
-    { id: "nidin-28387", name: "迷客夏 臺中豐原南陽店", url: "https://order.nidin.shop/menu/28387", lat: 24.2459755, lng: 120.7262232, nidinDistance: 1.9, delivery: "你訂頁面標示免運" },
-    { id: "nidin-23680", name: "大苑子 豐原南陽店", url: "https://order.nidin.shop/menu/23680", lat: 24.2459179, lng: 120.7261688, nidinDistance: 1.9, delivery: "你訂頁面標示免運" },
+    { id: "nidin-22065", name: "TEATOP第一味 豐原水源店", url: "https://order.nidin.shop/menu/22065", lat: 24.2555509, lng: 120.7413865, nidinDistance: 0.6 },
+    { id: "nidin-1449", name: "TEATOP第一味 豐原豐東店", url: "https://order.nidin.shop/menu/1449", lat: 24.248463, lng: 120.7301249, nidinDistance: 1.3 },
+    { id: "nidin-23698", name: "台茶1号 豐原豐東店", url: "https://order.nidin.shop/menu/23698", lat: 24.2461348, lng: 120.7287516, nidinDistance: 1.6 },
+    { id: "nidin-27409", name: "CoCo都可 豐原南陽店", url: "https://order.nidin.shop/menu/27409", lat: 24.2454063, lng: 120.7273467, nidinDistance: 1.9 },
+    { id: "nidin-29575", name: "十二韻 豐原南陽店", url: "https://order.nidin.shop/menu/29575", lat: 24.2449871, lng: 120.7271576, nidinDistance: 1.9 },
+    { id: "nidin-23764", name: "得正 豐原南陽計劃", url: "https://order.nidin.shop/menu/23764", lat: 24.245431, lng: 120.726656, nidinDistance: 1.9 },
+    { id: "nidin-28387", name: "迷客夏 臺中豐原南陽店", url: "https://order.nidin.shop/menu/28387", lat: 24.2459755, lng: 120.7262232, nidinDistance: 1.9 },
+    { id: "nidin-23680", name: "大苑子 豐原南陽店", url: "https://order.nidin.shop/menu/23680", lat: 24.2459179, lng: 120.7261688, nidinDistance: 1.9 },
     { id: "nidin-15319", name: "一手私藏世界紅茶 豐原南陽店", url: "https://order.nidin.shop/menu/15319", lat: 24.2456811, lng: 120.7260049, nidinDistance: 2, delivery: "" },
-    { id: "nidin-29065", name: "TEATOP第一味 豐原豐勢店", url: "https://order.nidin.shop/menu/29065", lat: 24.2648783, lng: 120.7451672, nidinDistance: 2, delivery: "你訂頁面標示免運" },
-    { id: "nidin-30344", name: "序呈 豐原店", url: "https://order.nidin.shop/menu/30344", lat: 24.2468648, lng: 120.7247649, nidinDistance: 2.1, delivery: "你訂頁面標示免運" },
-    { id: "nidin-31289", name: "古早亭仙草甘茶專賣店 豐原南陽店", url: "https://order.nidin.shop/menu/31289", lat: 24.247276, lng: 120.724294, nidinDistance: 2.1, delivery: "你訂頁面標示免運" },
-    { id: "nidin-20301", name: "Mr.WISH 希望好茶 豐原中正店", url: "https://order.nidin.shop/menu/20301", lat: 24.2533692, lng: 120.7222656, nidinDistance: 2.3, delivery: "你訂頁面標示免運" },
+    { id: "nidin-29065", name: "TEATOP第一味 豐原豐勢店", url: "https://order.nidin.shop/menu/29065", lat: 24.2648783, lng: 120.7451672, nidinDistance: 2 },
+    { id: "nidin-30344", name: "序呈 豐原店", url: "https://order.nidin.shop/menu/30344", lat: 24.2468648, lng: 120.7247649, nidinDistance: 2.1 },
+    { id: "nidin-31289", name: "古早亭仙草甘茶專賣店 豐原南陽店", url: "https://order.nidin.shop/menu/31289", lat: 24.247276, lng: 120.724294, nidinDistance: 2.1 },
+    { id: "nidin-20301", name: "Mr.WISH 希望好茶 豐原中正店", url: "https://order.nidin.shop/menu/20301", lat: 24.2533692, lng: 120.7222656, nidinDistance: 2.3 },
     { id: "nidin-27037", name: "CoCo都可 豐原太平洋店", url: "https://order.nidin.shop/menu/27037", lat: 24.2510143, lng: 120.7205353, nidinDistance: 2.5, delivery: "" },
-    { id: "nidin-21540", name: "天仁釀茶所 豐原店", url: "https://order.nidin.shop/menu/21540", lat: 24.2518268, lng: 120.7204509, nidinDistance: 2.5, delivery: "你訂頁面標示免運" },
-    { id: "nidin-27640", name: "T4 清茶達人 豐原廟東店", url: "https://order.nidin.shop/menu/27640", lat: 24.250697, lng: 120.7194689, nidinDistance: 2.6, delivery: "你訂頁面標示免運" },
-    { id: "nidin-23575", name: "得正 豐原廟東計劃", url: "https://order.nidin.shop/menu/23575", lat: 24.251771, lng: 120.719414, nidinDistance: 2.6, delivery: "你訂頁面標示免運" }
+    { id: "nidin-21540", name: "天仁釀茶所 豐原店", url: "https://order.nidin.shop/menu/21540", lat: 24.2518268, lng: 120.7204509, nidinDistance: 2.5 },
+    { id: "nidin-27640", name: "T4 清茶達人 豐原廟東店", url: "https://order.nidin.shop/menu/27640", lat: 24.250697, lng: 120.7194689, nidinDistance: 2.6 },
+    { id: "nidin-23575", name: "得正 豐原廟東計劃", url: "https://order.nidin.shop/menu/23575", lat: 24.251771, lng: 120.719414, nidinDistance: 2.6 }
   ];
   const STORAGE_KEYS = {
     customStores: "fengyuan-tea-custom-stores-v1",
@@ -42,6 +43,8 @@
   let wheelRotation = 0;
   let spinning = false;
   let editorMapPick = false;
+  let manualCoordinates = false;
+  let geocodedAddress = "";
 
   const readStorage = (key, fallback) => {
     try {
@@ -112,6 +115,8 @@
       if (!editorMapPick) return;
       $("field-lat").value = event.latlng.lat.toFixed(6);
       $("field-lng").value = event.latlng.lng.toFixed(6);
+      manualCoordinates = true;
+      geocodedAddress = "";
       editorMapPick = false;
       map.getContainer().classList.remove("map-picking");
       $("form-message").textContent = "已填入地圖座標。";
@@ -173,12 +178,12 @@
       const url = store.url ? safeUrl(store.url) : "";
       const delivery = store.minimum !== "" && store.minimum != null
         ? `外送門檻 $${escapeHtml(store.minimum)}${store.delivery ? ` · ${escapeHtml(store.delivery)}` : ""}`
-        : store.delivery ? escapeHtml(store.delivery) : "外送門檻尚未提供";
+        : store.delivery ? escapeHtml(store.delivery) : "";
       const searchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${store.name} 豐原`)}`;
       const menuLabel = store.source === "nidin" ? "你訂菜單 ↗" : "官網／菜單 ↗";
       return `<article class="store-card">
         <div class="store-card-top"><h3>${escapeHtml(store.name)}</h3><span class="distance">${store.distance.toFixed(1)} km</span></div>
-        <p class="store-meta">${delivery}</p>
+        ${delivery ? `<p class="store-meta">${delivery}</p>` : ""}
         <div class="store-links">${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${menuLabel}</a>` : ""}<a href="${searchUrl}" target="_blank" rel="noopener noreferrer">地圖導航 ↗</a></div>
       </article>`;
     }).join("");
@@ -215,11 +220,7 @@
       `${COLORS[index % COLORS.length]} ${index * step}deg ${(index + 1) * step}deg`
     );
     wheel.style.background = `conic-gradient(${stops.join(",")})`;
-    wheel.innerHTML = stores.map((store, index) => {
-      const angle = index * step + step / 2;
-      const light = index % COLORS.length === 2 || index % COLORS.length === 3 || index % COLORS.length === 4;
-      return `<span class="wheel-label${light ? " is-light" : ""}" title="${escapeHtml(store.name)}" style="transform:translate(-50%,-50%) rotate(${angle}deg) translateY(-${Math.min(83, 15 + stores.length * 2)}px) rotate(${-angle}deg)">${escapeHtml(store.name)}</span>`;
-    }).join("");
+    wheel.replaceChildren();
     $("spin-button").disabled = spinning;
     $("wheel-hint").textContent = `目前有 ${stores.length} 家店，轉盤機會均等`;
   }
@@ -302,10 +303,13 @@
   function openForm(store) {
     $("store-form").hidden = false;
     $("form-message").textContent = "";
+    manualCoordinates = false;
+    geocodedAddress = "";
     $("form-title").textContent = store ? "編輯店家" : "新增店家";
     $("edit-store-id").value = store?.id || "";
     $("field-name").value = store?.name || "";
     $("field-url").value = store?.url || "";
+    $("field-address").value = store?.address || "";
     $("field-minimum").value = store?.minimum ?? "";
     $("field-delivery").value = store?.delivery || "";
     $("field-lat").value = store?.lat ?? "";
@@ -314,18 +318,112 @@
     $("store-form").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  function saveStore(event) {
+  function normalizedHouseNumber(value) {
+    const match = String(value ?? "").match(/(\d+)(?:\s*(?:之|-)\s*(\d+))?/);
+    if (!match) return "";
+    return `${Number(match[1])}${match[2] ? `-${Number(match[2])}` : ""}`;
+  }
+
+  function normalizedLocationText(value) {
+    return String(value ?? "").replace(/\s/g, "").replace(/[臺台]/g, "台");
+  }
+
+  async function geocodeStoreAddress(address) {
+    const adminFreeAddress = address
+      .replace(/[\u4e00-\u9fff]{2,3}[市縣區鄉鎮]/g, " ")
+      .replace(/(?:臺灣|台灣|Taiwan)/gi, " ")
+      .replace(/(?:^|\s)\d{3,6}(?=\s|$)/g, " ");
+    const streetMatch = adminFreeAddress.match(/[\u4e00-\u9fffA-Za-z0-9]+?(?:大道|路|街)(?:[0-9一二三四五六七八九十]+段)?(?:\d+巷)?(?:\d+弄)?/);
+    const street = streetMatch?.[0] || "";
+    const remainder = streetMatch
+      ? adminFreeAddress.slice(streetMatch.index + streetMatch[0].length)
+      : adminFreeAddress;
+    const houseNumber = normalizedHouseNumber(remainder);
+    if (houseNumber && !street) {
+      throw new Error("地址需要包含路名，才能確認門牌位置。");
+    }
+
+    const district = address.match(/(?:市|縣)([\u4e00-\u9fff]{2,3}[區鄉鎮])/)?.[1] ||
+      address.match(/(?:^|[\s,，])([\u4e00-\u9fff]{2,3}[區鄉鎮])/)?.[1] || "";
+    const city = address.match(/(?:臺中市|台中市|[\u4e00-\u9fff]{2,3}[市縣])/i)?.[0] || "";
+    const query = street
+      ? [street, houseNumber, district.replace(/[區鄉鎮]$/, ""), city.replace(/[市縣]$/, ""), "臺灣"].filter(Boolean).join(" ")
+      : `${address} 臺灣`;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 12000);
+    let response;
+    try {
+      response = await fetch(`${PHOTON_API}?q=${encodeURIComponent(query)}&limit=10`, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" }
+      });
+    } catch (error) {
+      if (error.name === "AbortError") throw new Error("地址查詢逾時，請稍後重試或在地圖手動選點。");
+      throw new Error("無法連線至 Photon 地址查詢服務，請檢查網路後重試。");
+    } finally {
+      window.clearTimeout(timeout);
+    }
+    if (!response.ok) throw new Error(`Photon 地址查詢失敗（HTTP ${response.status}）。`);
+
+    const result = await response.json();
+    const feature = (result.features || []).find((candidate) => {
+      const properties = candidate.properties || {};
+      if (properties.countrycode !== "TW") return false;
+      if (district && normalizedLocationText(properties.district) !== normalizedLocationText(district)) return false;
+      if (city && normalizedLocationText(properties.city) !== normalizedLocationText(city)) return false;
+      if (street && normalizedLocationText(properties.street) !== normalizedLocationText(street)) return false;
+      if (houseNumber && normalizedHouseNumber(properties.housenumber) !== houseNumber) return false;
+      if (street && !houseNumber && properties.type !== "street") return false;
+      return true;
+    });
+    if (!feature) {
+      throw new Error("Photon 找不到相符的台灣地址或門牌；請確認地址，或在地圖手動選點。");
+    }
+    const [lng, lat] = feature.geometry.coordinates;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      throw new Error("Photon 回傳的座標無效，請改在地圖手動選點。");
+    }
+    return { lat, lng, exact: Boolean(houseNumber) };
+  }
+
+  async function locateAddress() {
+    const address = $("field-address").value.trim();
+    if (!address) {
+      $("form-message").textContent = "請先輸入店家地址。";
+      return;
+    }
+    const button = $("geocode-address");
+    button.disabled = true;
+    $("form-message").textContent = "正在查詢台灣地址…";
+    try {
+      const location = await geocodeStoreAddress(address);
+      $("field-lat").value = location.lat.toFixed(6);
+      $("field-lng").value = location.lng.toFixed(6);
+      manualCoordinates = false;
+      geocodedAddress = address;
+      $("form-message").textContent = location.exact
+        ? "已找到相符門牌並填入座標。"
+        : "已找到道路位置（非精確門牌），請確認地圖標記。";
+    } catch (error) {
+      $("form-message").textContent = error.message || "地址定位失敗，請檢查地址或在地圖手動選點。";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function saveStore(event) {
     event.preventDefault();
     const id = $("edit-store-id").value || `custom-${crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`}`;
     const name = $("field-name").value.trim();
     const url = $("field-url").value.trim();
+    const address = $("field-address").value.trim();
     const latValue = $("field-lat").value.trim();
     const lngValue = $("field-lng").value.trim();
     if (!name) {
       $("form-message").textContent = "請填寫店家名稱。";
       return;
     }
-    if ((latValue && !lngValue) || (!latValue && lngValue)) {
+    if (!address && ((latValue && !lngValue) || (!latValue && lngValue))) {
       $("form-message").textContent = "緯度與經度請一起填寫，或留空。";
       return;
     }
@@ -334,25 +432,62 @@
       return;
     }
     const oldStore = stores.find((store) => store.id === id);
+    const submitButton = $("store-form").querySelector('[type="submit"]');
+    submitButton.disabled = true;
+    let location;
+    try {
+      if (address && manualCoordinates && latValue && lngValue) {
+        location = {
+          lat: Number(latValue),
+          lng: Number(lngValue),
+          manualFallbackMessage: "已使用手動座標定位；地址文字仍會保存在店家資料中。"
+        };
+      } else if (address && geocodedAddress === address && latValue && lngValue) {
+        location = { lat: Number(latValue), lng: Number(lngValue) };
+      } else if (address) {
+        try {
+          location = await geocodeStoreAddress(address);
+        } catch (error) {
+          if (!manualCoordinates || !latValue || !lngValue) throw error;
+          location = {
+            lat: Number(latValue),
+            lng: Number(lngValue),
+            manualFallbackMessage: `地址未能定位，已使用地圖手動選取的座標。${error.message}`
+          };
+        }
+      } else if (latValue && lngValue) {
+        location = { lat: Number(latValue), lng: Number(lngValue) };
+      } else if (oldStore) {
+        location = { lat: Number(oldStore.lat), lng: Number(oldStore.lng) };
+      } else {
+        throw new Error("請輸入店家地址，或在地圖選點／填寫經緯度。");
+      }
+    } catch (error) {
+      $("form-message").textContent = error.message || "地址定位失敗，請確認地址或在地圖手動選點。";
+      submitButton.disabled = false;
+      return;
+    }
     const store = {
       id,
       name,
       url,
+      address,
       minimum: $("field-minimum").value,
       delivery: $("field-delivery").value.trim(),
-      lat: latValue ? Number(latValue) : (oldStore?.lat ?? center.lat),
-      lng: lngValue ? Number(lngValue) : (oldStore?.lng ?? center.lng),
+      lat: location.lat,
+      lng: location.lng,
       source: oldStore?.source || (id.startsWith("nidin-") ? "nidin" : id.startsWith("osm-") ? "osm" : "custom")
     };
     if (!Number.isFinite(store.lat) || !Number.isFinite(store.lng) || Math.abs(store.lat) > 90 || Math.abs(store.lng) > 180) {
       $("form-message").textContent = "請輸入有效的經緯度。";
+      submitButton.disabled = false;
       return;
     }
 
     let success;
     if (store.source === "osm" || store.source === "nidin") {
       const overrides = readStorage(STORAGE_KEYS.storeOverrides, {});
-      overrides[id] = { name, url, minimum: store.minimum, delivery: store.delivery, lat: store.lat, lng: store.lng };
+      overrides[id] = { name, url, address, minimum: store.minimum, delivery: store.delivery, lat: store.lat, lng: store.lng };
       success = writeStorage(STORAGE_KEYS.storeOverrides, overrides);
     } else {
       const customStores = readStorage(STORAGE_KEYS.customStores, []);
@@ -363,10 +498,12 @@
     }
     if (!success) {
       $("form-message").textContent = "儲存失敗，請檢查瀏覽器儲存空間。";
+      submitButton.disabled = false;
       return;
     }
     $("store-form").hidden = true;
     searchStores();
+    if (location.manualFallbackMessage) showLocation(location.manualFallbackMessage, true);
   }
 
   function deleteStore() {
@@ -404,6 +541,230 @@
     URL.revokeObjectURL(link.href);
   }
 
+  function csvCell(value) {
+    return `"${String(value ?? "").replace(/"/g, '""')}"`;
+  }
+
+  function downloadCsv(filename, rows) {
+    const csv = "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 0);
+  }
+
+  function getStoreDatabase() {
+    const overrides = readStorage(STORAGE_KEYS.storeOverrides, {});
+    const hiddenIds = new Set(readStorage(STORAGE_KEYS.hiddenStores, []));
+    const customStores = readStorage(STORAGE_KEYS.customStores, []);
+    const seededStores = NIDIN_STORES
+      .filter((store) => !hiddenIds.has(store.id))
+      .map((store) => ({ ...store, source: "nidin", ...(overrides[store.id] || {}) }));
+    return [...seededStores, ...customStores];
+  }
+
+  function exportStores() {
+    const headers = ["store_id", "name", "address", "url", "latitude", "longitude", "distance_km", "minimum_order", "delivery_notes"];
+    const rows = [headers, ...getStoreDatabase().map((store) => [
+      store.id,
+      store.name,
+      store.address || "",
+      store.url || "",
+      store.lat,
+      store.lng,
+      store.nidinDistance ?? distanceKm(center, { lat: Number(store.lat), lng: Number(store.lng) }).toFixed(1),
+      store.minimum ?? "",
+      store.delivery || ""
+    ])];
+    downloadCsv(`fengyuan-tea-stores-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+    setCsvMessage(`已匯出 ${rows.length - 1} 家店。請保留 store_id 欄位，以便更新原有店家。`);
+  }
+
+  function parseCsv(text) {
+    const rows = [];
+    let row = [];
+    let field = "";
+    let quoted = false;
+    const input = text.replace(/^\uFEFF/, "");
+
+    for (let index = 0; index < input.length; index += 1) {
+      const character = input[index];
+      if (quoted) {
+        if (character === '"' && input[index + 1] === '"') {
+          field += '"';
+          index += 1;
+        } else if (character === '"') {
+          quoted = false;
+        } else {
+          field += character;
+        }
+      } else if (character === '"' && field === "") {
+        quoted = true;
+      } else if (character === ",") {
+        row.push(field);
+        field = "";
+      } else if (character === "\n" || character === "\r") {
+        row.push(field);
+        if (row.some((cell) => cell.trim() !== "")) rows.push(row);
+        row = [];
+        field = "";
+        if (character === "\r" && input[index + 1] === "\n") index += 1;
+      } else {
+        field += character;
+      }
+    }
+
+    if (quoted) throw new Error("CSV 有未結束的雙引號，請確認檔案格式。");
+    row.push(field);
+    if (row.some((cell) => cell.trim() !== "")) rows.push(row);
+    if (rows.length < 2) throw new Error("CSV 沒有店家資料列。");
+
+    const headers = rows[0].map((header) => header.trim().toLowerCase());
+    const required = ["name"];
+    const missing = required.filter((header) => !headers.includes(header));
+    if (missing.length) throw new Error(`CSV 缺少必要欄位：${missing.join(", ")}。`);
+
+    return rows.slice(1).map((cells, rowIndex) => {
+      const record = {};
+      headers.forEach((header, index) => {
+        record[header] = (cells[index] ?? "").trim();
+      });
+      const line = rowIndex + 2;
+      if (!record.name) throw new Error(`第 ${line} 列缺少店家名稱。`);
+      const hasLatitude = Boolean(record.latitude);
+      const hasLongitude = Boolean(record.longitude);
+      if (hasLatitude !== hasLongitude) {
+        throw new Error(`第 ${line} 列的 latitude 與 longitude 必須同時填寫。`);
+      }
+      const lat = hasLatitude ? Number(record.latitude) : null;
+      const lng = hasLongitude ? Number(record.longitude) : null;
+      if (hasLatitude && (!Number.isFinite(lat) || Math.abs(lat) > 90)) {
+        throw new Error(`第 ${line} 列的 latitude 無效。`);
+      }
+      if (hasLongitude && (!Number.isFinite(lng) || Math.abs(lng) > 180)) {
+        throw new Error(`第 ${line} 列的 longitude 無效。`);
+      }
+      if (!record.address && !hasLatitude) {
+        throw new Error(`第 ${line} 列請提供 address，或同時填寫 latitude 與 longitude。`);
+      }
+      const distanceValue = record.distance_km ?? "";
+      const distance = distanceValue === "" ? null : Number(distanceValue);
+      if (distance !== null && (!Number.isFinite(distance) || distance < 0)) {
+        throw new Error(`第 ${line} 列的 distance_km 必須是零或正數。`);
+      }
+      const minimumValue = record.minimum_order ?? "";
+      const minimum = minimumValue === "" ? "" : Number(minimumValue);
+      if (minimum !== "" && (!Number.isFinite(minimum) || minimum < 0)) {
+        throw new Error(`第 ${line} 列的 minimum_order 必須是零或正數。`);
+      }
+      if (record.url && !safeUrl(record.url)) {
+        throw new Error(`第 ${line} 列的 url 必須是 http 或 https 網址。`);
+      }
+      return {
+        id: record.store_id || "",
+        name: record.name,
+        address: record.address || "",
+        url: record.url || "",
+        lat,
+        lng,
+        line,
+        nidinDistance: distance,
+        minimum,
+        delivery: record.delivery_notes || ""
+      };
+    });
+  }
+
+  function saveImportedStoreDatabase(records) {
+    const seededIds = new Set(NIDIN_STORES.map((store) => store.id));
+    const seenIds = new Set();
+    const overrides = {};
+    const customStores = [];
+    const importedSeededIds = new Set();
+
+    records.forEach((record, index) => {
+      let id = record.id;
+      if (!id) id = `custom-${crypto.randomUUID?.() || `${Date.now()}-${index}-${Math.random().toString(16).slice(2)}`}`;
+      if (seenIds.has(id)) throw new Error(`店家 ID「${id}」重複，請檢查 CSV。`);
+      seenIds.add(id);
+
+      const data = {
+        name: record.name,
+        url: record.url,
+        address: record.address,
+        lat: record.lat,
+        lng: record.lng,
+        minimum: record.minimum,
+        delivery: record.delivery
+      };
+      if (seededIds.has(id)) {
+        if (record.nidinDistance !== null) data.nidinDistance = record.nidinDistance;
+        importedSeededIds.add(id);
+        overrides[id] = data;
+      } else {
+        customStores.push({ id, ...data, source: "custom" });
+      }
+    });
+
+    const hiddenStores = [...seededIds].filter((id) => !importedSeededIds.has(id));
+    const updates = [
+      [STORAGE_KEYS.storeOverrides, overrides],
+      [STORAGE_KEYS.customStores, customStores],
+      [STORAGE_KEYS.hiddenStores, hiddenStores]
+    ];
+    const previous = updates.map(([key]) => [key, localStorage.getItem(key)]);
+    try {
+      updates.forEach(([key, value]) => localStorage.setItem(key, JSON.stringify(value)));
+    } catch (error) {
+      updates.forEach(([key]) => localStorage.removeItem(key));
+      previous.forEach(([key, value]) => {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      });
+      throw new Error("瀏覽器儲存空間不足，名單未匯入。");
+    }
+  }
+
+  function setCsvMessage(message, isError = false) {
+    const element = $("csv-message");
+    element.textContent = message;
+    element.classList.toggle("status-error", isError);
+  }
+
+  async function importStores(file) {
+    if (!file) return;
+    setCsvMessage("正在讀取 CSV…");
+    try {
+      const records = parseCsv(await file.text());
+      let geocodedCount = 0;
+      for (let index = 0; index < records.length; index += 1) {
+        const record = records[index];
+        if (!record.address) continue;
+        if (geocodedCount > 0) await new Promise((resolve) => window.setTimeout(resolve, 1100));
+        setCsvMessage(`正在定位第 ${index + 1} / ${records.length} 家地址…`);
+        try {
+          const location = await geocodeStoreAddress(record.address);
+          record.lat = location.lat;
+          record.lng = location.lng;
+        } catch (error) {
+          throw new Error(`第 ${record.line} 列地址定位失敗：${error.message}`);
+        }
+        geocodedCount += 1;
+      }
+      saveImportedStoreDatabase(records);
+      searchStores();
+      const geocodeNote = geocodedCount ? `，已定位 ${geocodedCount} 個地址` : "";
+      setCsvMessage(`匯入完成：已更新 ${records.length} 家店${geocodeNote}。未列在 CSV 的店家已從目前名單移除。`);
+    } catch (error) {
+      console.error("Could not import store CSV", error);
+      setCsvMessage(error.message || "CSV 匯入失敗，請檢查檔案格式。", true);
+    } finally {
+      $("store-csv-file").value = "";
+    }
+  }
+
   function safeUrl(value) {
     try {
       const parsed = new URL(value, window.location.href);
@@ -436,6 +797,9 @@
     });
     $("close-admin").addEventListener("click", () => { $("admin-panel").hidden = true; });
     $("add-store").addEventListener("click", () => openForm(null));
+    $("export-stores").addEventListener("click", exportStores);
+    $("import-stores").addEventListener("click", () => $("store-csv-file").click());
+    $("store-csv-file").addEventListener("change", (event) => importStores(event.target.files[0]));
     $("cancel-form").addEventListener("click", () => { $("store-form").hidden = true; });
     $("store-form").addEventListener("submit", saveStore);
     $("delete-store").addEventListener("click", deleteStore);
@@ -458,8 +822,18 @@
           : null);
       if (store) openForm(store);
     });
-    $("field-lat").addEventListener("focus", enableMapPicker);
-    $("field-lng").addEventListener("focus", enableMapPicker);
+    $("geocode-address").addEventListener("click", locateAddress);
+    $("field-address").addEventListener("input", () => {
+      manualCoordinates = false;
+      geocodedAddress = "";
+    });
+    ["field-lat", "field-lng"].forEach((fieldId) => {
+      $(fieldId).addEventListener("focus", enableMapPicker);
+      $(fieldId).addEventListener("input", () => {
+        manualCoordinates = true;
+        geocodedAddress = "";
+      });
+    });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && editorMapPick) {
         editorMapPick = false;
@@ -470,7 +844,7 @@
     const savedCenter = readStorage(STORAGE_KEYS.center, null);
     center = savedCenter && Number.isFinite(savedCenter.lat) && Number.isFinite(savedCenter.lng)
       ? { ...savedCenter, exact: false, useNidinDistances: false }
-      : { ...FALLBACK_CENTER, exact: false, useNidinDistances: true };
+      : { ...FALLBACK_CENTER, exact: true, useNidinDistances: true };
     setupMap();
     renderHistory();
     searchStores();

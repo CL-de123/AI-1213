@@ -120,8 +120,13 @@
       <p class="admin-notice">新增／編輯資料及轉盤紀錄會保存在目前瀏覽器的 localStorage。此純前端頁面沒有登入保護，也不會自動同步給其他同事；正式共用需建置具權限控管的後端。</p>
       <div class="admin-actions">
         <button class="button button-primary" id="add-store" type="button">＋ 新增店家</button>
+        <button class="button button-outline" id="export-stores" type="button">匯出店家名單 CSV</button>
+        <button class="button button-outline" id="import-stores" type="button">匯入店家名單 CSV</button>
         <button class="button button-outline" id="export-history" type="button">匯出轉盤紀錄 CSV</button>
+        <input id="store-csv-file" type="file" accept=".csv,text/csv" hidden>
       </div>
+      <p class="form-hint">店家名單 CSV 使用 UTF-8。建議先匯出再編輯後匯入；匯入會以 CSV 全名單取代目前名單，移除未列出的店家。欄位：store_id、name、address、url、latitude、longitude、distance_km、minimum_order、delivery_notes。地址定位使用 <a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon</a>（免費公開服務，地圖資料來自 OpenStreetMap）。</p>
+      <p class="form-message" id="csv-message" role="status"></p>
       <div class="admin-store-list" id="admin-store-list"></div>
       <form class="store-form" id="store-form" hidden>
         <h3 id="form-title">新增店家</h3>
@@ -129,12 +134,18 @@
         <div class="form-grid">
           <label>店家名稱<input id="field-name" name="name" required maxlength="80"></label>
           <label>官網／菜單網址<input id="field-url" name="url" type="url" placeholder="https://"></label>
+          <label class="address-field">店家地址
+            <span class="address-input-row">
+              <input id="field-address" name="address" maxlength="160" autocomplete="street-address" placeholder="例如：台中市豐原區北陽路367號">
+              <button class="button button-outline" id="geocode-address" type="button">地址轉座標</button>
+            </span>
+          </label>
           <label>外送門檻（元）<input id="field-minimum" name="minimum" type="number" min="0" step="1" placeholder="例如 500"></label>
           <label>外送條件補充<input id="field-delivery" name="delivery" maxlength="160" placeholder="例如滿額免運、外送平台"></label>
           <label>緯度<input id="field-lat" name="lat" type="number" step="any" min="-90" max="90" placeholder="點地圖選擇位置"></label>
           <label>經度<input id="field-lng" name="lng" type="number" step="any" min="-180" max="180" placeholder="點地圖選擇位置"></label>
         </div>
-        <p class="form-hint">可在右側地圖點一下設定座標；座標位於搜尋範圍外的店家不會出現在轉盤中。</p>
+        <p class="form-hint">輸入地址後按「地址轉座標」或直接儲存，會自動查詢台灣地址；查無相符門牌時，可在地圖點選位置。也可不填地址，直接在地圖點選或輸入經緯度。座標位於搜尋範圍外的店家不會出現在轉盤中。</p>
         <div class="form-actions">
           <button class="button button-primary" type="submit">儲存店家</button>
           <button class="button button-quiet" id="cancel-form" type="button">取消</button>
