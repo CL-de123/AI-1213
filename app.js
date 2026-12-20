@@ -314,7 +314,9 @@
         listed.set(id, { id, ...overrides[id], source });
       }
     });
-    const allStores = [...listed.values()];
+    const allStores = [...listed.values()].sort((a, b) =>
+      Number(Boolean(b.locationIssue)) - Number(Boolean(a.locationIssue))
+    );
     $("admin-store-list").innerHTML = allStores.length
       ? allStores.map((store) => `<div class="admin-store-row">
           <div><strong>${escapeHtml(store.name)}</strong><span class="${store.locationIssue ? "admin-store-issue" : ""}">${escapeHtml(store.locationIssue || (store.source === "nidin" ? "你訂附近店家資料" : store.source === "osm" ? "OpenStreetMap 店家資料" : "手動新增店家"))}</span></div>
@@ -877,7 +879,9 @@
       searchStores();
       const geocodeNote = geocodedCount ? `，已定位 ${geocodedCount} 個地址` : "";
       const reviewNote = reviewGeocodeCount ? `；${reviewGeocodeCount} 家位置待確認，請查看管理清單中的提示` : "";
-      const failureNote = failedGeocodeCount ? `；${failedGeocodeCount} 家地址待修正，請查看管理清單中的提示` : "";
+      const failureNote = failedGeocodeCount
+        ? `；${failedGeocodeCount} 家地址未定位，但資料已保存並置頂於管理清單；補上座標後才會出現在附近店家與轉盤`
+        : "";
       setCsvMessage(`匯入完成：已更新 ${records.length} 家店${geocodeNote}${reviewNote}${failureNote}。未列在 CSV 的店家已從目前名單移除。`);
     } catch (error) {
       console.error("Could not import store CSV", error);
