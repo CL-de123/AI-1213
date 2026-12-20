@@ -166,7 +166,7 @@
     const centerNote = center.exact
       ? `中心：${CENTER_ADDRESS}`
       : "未取得精確門牌座標，使用北陽路 367 號附近位置（可拖曳橘色標記微調）";
-    showLocation(`${centerNote} · 店家資料來自你訂附近搜尋（2026/12/13）`);
+    showLocation(`${centerNote} · 店家資料更新至2027/01/01`);
   }
 
   function renderStores() {
