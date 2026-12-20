@@ -45,6 +45,7 @@
   let editorMapPick = false;
   let manualCoordinates = false;
   let geocodedAddress = "";
+  let geocodedExact = false;
 
   const readStorage = (key, fallback) => {
     try {
@@ -117,6 +118,7 @@
       $("field-lng").value = event.latlng.lng.toFixed(6);
       manualCoordinates = true;
       geocodedAddress = "";
+      geocodedExact = false;
       editorMapPick = false;
       map.getContainer().classList.remove("map-picking");
       $("form-message").textContent = "已填入地圖座標。";
@@ -315,7 +317,7 @@
     const allStores = [...listed.values()];
     $("admin-store-list").innerHTML = allStores.length
       ? allStores.map((store) => `<div class="admin-store-row">
-          <div><strong>${escapeHtml(store.name)}</strong><span>${store.source === "nidin" ? "你訂附近店家資料" : store.source === "osm" ? "OpenStreetMap 店家資料" : "手動新增店家"}</span></div>
+          <div><strong>${escapeHtml(store.name)}</strong><span class="${store.locationIssue ? "admin-store-issue" : ""}">${escapeHtml(store.locationIssue || (store.source === "nidin" ? "你訂附近店家資料" : store.source === "osm" ? "OpenStreetMap 店家資料" : "手動新增店家"))}</span></div>
           <button class="button button-quiet edit-store" type="button" data-store-id="${escapeHtml(store.id)}">編輯</button>
         </div>`).join("")
       : '<div class="empty-state">目前沒有可管理的店家。</div>';
@@ -323,9 +325,10 @@
 
   function openForm(store) {
     $("store-form").hidden = false;
-    $("form-message").textContent = "";
+    $("form-message").textContent = store?.locationIssue ? `待修正：${store.locationIssue}` : "";
     manualCoordinates = false;
     geocodedAddress = "";
+    geocodedExact = false;
     $("form-title").textContent = store ? "編輯店家" : "新增店家";
     $("edit-store-id").value = store?.id || "";
     $("field-name").value = store?.name || "";
@@ -350,44 +353,58 @@
   }
 
   async function geocodeStoreAddress(address) {
-    const adminFreeAddress = address
+    const normalizedAddress = String(address ?? "")
+      .normalize("NFKC")
+      .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, "")
+      .replace(/\u00A0/g, " ")
+      .replace(/[，,、]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const adminFreeAddress = normalizedAddress
       .replace(/[\u4e00-\u9fff]{2,3}[市縣區鄉鎮]/g, " ")
       .replace(/(?:臺灣|台灣|Taiwan)/gi, " ")
       .replace(/(?:^|\s)\d{3,6}(?=\s|$)/g, " ");
-    const streetMatch = adminFreeAddress.match(/[\u4e00-\u9fffA-Za-z0-9]+?(?:大道|路|街)(?:[0-9一二三四五六七八九十]+段)?(?:\d+巷)?(?:\d+弄)?/);
+    const addressWithoutVillage = adminFreeAddress.replace(
+      /[\u4e00-\u9fff]{2,4}[里村](?=[\u4e00-\u9fff]{2,8}(?:大道|路|街))/g,
+      " "
+    );
+    const streetMatch = addressWithoutVillage.match(/[\u4e00-\u9fffA-Za-z0-9]+?(?:大道|路|街)(?:[0-9一二三四五六七八九十]+段)?(?:\d+巷)?(?:\d+弄)?/);
     const street = streetMatch?.[0] || "";
     const remainder = streetMatch
-      ? adminFreeAddress.slice(streetMatch.index + streetMatch[0].length)
-      : adminFreeAddress;
+      ? addressWithoutVillage.slice(streetMatch.index + streetMatch[0].length)
+      : addressWithoutVillage;
     const houseNumber = normalizedHouseNumber(remainder);
     if (houseNumber && !street) {
       throw new Error("地址需要包含路名，才能確認門牌位置。");
     }
 
-    const district = address.match(/(?:市|縣)([\u4e00-\u9fff]{2,3}[區鄉鎮])/)?.[1] ||
-      address.match(/(?:^|[\s,，])([\u4e00-\u9fff]{2,3}[區鄉鎮])/)?.[1] || "";
-    const city = address.match(/(?:臺中市|台中市|[\u4e00-\u9fff]{2,3}[市縣])/i)?.[0] || "";
+    const district = normalizedAddress.match(/(?:市|縣)([\u4e00-\u9fff]{2,3}[區鄉鎮])/)?.[1] ||
+      normalizedAddress.match(/(?:^|[\s,，])([\u4e00-\u9fff]{2,3}[區鄉鎮])/)?.[1] || "";
+    const city = normalizedAddress.match(/(?:臺中市|台中市|[\u4e00-\u9fff]{2,3}[市縣])/i)?.[0] || "";
     const query = street
       ? [street, houseNumber, district.replace(/[區鄉鎮]$/, ""), city.replace(/[市縣]$/, ""), "臺灣"].filter(Boolean).join(" ")
-      : `${address} 臺灣`;
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 12000);
-    let response;
-    try {
-      response = await fetch(`${PHOTON_API}?q=${encodeURIComponent(query)}&limit=10`, {
-        signal: controller.signal,
-        headers: { Accept: "application/json" }
-      });
-    } catch (error) {
-      if (error.name === "AbortError") throw new Error("地址查詢逾時，請稍後重試或在地圖手動選點。");
-      throw new Error("無法連線至 Photon 地址查詢服務，請檢查網路後重試。");
-    } finally {
-      window.clearTimeout(timeout);
-    }
-    if (!response.ok) throw new Error(`Photon 地址查詢失敗（HTTP ${response.status}）。`);
-
-    const result = await response.json();
-    const feature = (result.features || []).find((candidate) => {
+      : `${normalizedAddress} 臺灣`;
+    const attemptedQueries = [];
+    const searchPhoton = async (searchQuery) => {
+      attemptedQueries.push(searchQuery);
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 12000);
+      let response;
+      try {
+        response = await fetch(`${PHOTON_API}?q=${encodeURIComponent(searchQuery)}&limit=10`, {
+          signal: controller.signal,
+          headers: { Accept: "application/json" }
+        });
+      } catch (error) {
+        if (error.name === "AbortError") throw new Error("地址查詢逾時，請稍後重試或在地圖手動選點。");
+        throw new Error("無法連線至 Photon 地址查詢服務，請檢查網路後重試。");
+      } finally {
+        window.clearTimeout(timeout);
+      }
+      if (!response.ok) throw new Error(`Photon 地址查詢失敗（HTTP ${response.status}）。`);
+      return (await response.json()).features || [];
+    };
+    const matchesExactAddress = (candidate) => {
       const properties = candidate.properties || {};
       if (properties.countrycode !== "TW") return false;
       if (district && normalizedLocationText(properties.district) !== normalizedLocationText(district)) return false;
@@ -396,15 +413,57 @@
       if (houseNumber && normalizedHouseNumber(properties.housenumber) !== houseNumber) return false;
       if (street && !houseNumber && properties.type !== "street") return false;
       return true;
-    });
+    };
+    const matchesFuzzyAddress = (candidate) => {
+      const properties = candidate.properties || {};
+      if (properties.countrycode !== "TW") return false;
+      const matchesPart = (expected, actual) => {
+        if (!expected || !actual) return true;
+        const normalizedExpected = normalizedLocationText(expected);
+        const normalizedActual = normalizedLocationText(actual);
+        return normalizedExpected.includes(normalizedActual) || normalizedActual.includes(normalizedExpected);
+      };
+      if (district && properties.district && !matchesPart(district, properties.district)) return false;
+      if (city && properties.city && properties.county &&
+          !matchesPart(city, properties.city) && !matchesPart(city, properties.county)) return false;
+      if (city && properties.city && !properties.county && !matchesPart(city, properties.city) &&
+          !(district && matchesPart(district, properties.city))) return false;
+      if (district && !properties.district && properties.city &&
+          !matchesPart(district, properties.city) && !matchesPart(city, properties.city)) return false;
+      const featureStreet = properties.street || (properties.type === "street" ? properties.name : "");
+      if (street && !featureStreet) return false;
+      if (street && !matchesPart(street, featureStreet)) return false;
+      if (houseNumber && normalizedHouseNumber(properties.housenumber) !== houseNumber &&
+          !(properties.type === "street" && !properties.housenumber)) return false;
+      if (street && !houseNumber && properties.type !== "street") return false;
+      return true;
+    };
+    let features = await searchPhoton(query);
+    let feature = features.find(matchesExactAddress);
+    const exactFeature = Boolean(feature);
     if (!feature) {
-      throw new Error("Photon 找不到相符的台灣地址或門牌；請確認地址，或在地圖手動選點。");
+      feature = features.find(matchesFuzzyAddress);
+    }
+    if (!feature && street && houseNumber) {
+      const streetQuery = [street, district.replace(/[區鄉鎮]$/, ""), city.replace(/[市縣]$/, ""), "臺灣"]
+        .filter(Boolean)
+        .join(" ");
+      features = await searchPhoton(streetQuery);
+      feature = features.find(matchesFuzzyAddress);
+    }
+    if (!feature) {
+      throw new Error(`Photon 找不到相符的台灣地址或門牌（查詢：${attemptedQueries.join("；")}）；請確認地址，或在地圖手動選點。`);
     }
     const [lng, lat] = feature.geometry.coordinates;
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
       throw new Error("Photon 回傳的座標無效，請改在地圖手動選點。");
     }
-    return { lat, lng, exact: Boolean(houseNumber) };
+    return {
+      lat,
+      lng,
+      exact: Boolean(houseNumber && exactFeature),
+      approximate: !exactFeature
+    };
   }
 
   async function locateAddress() {
@@ -422,9 +481,12 @@
       $("field-lng").value = location.lng.toFixed(6);
       manualCoordinates = false;
       geocodedAddress = address;
+      geocodedExact = location.exact;
       $("form-message").textContent = location.exact
         ? "已找到相符門牌並填入座標。"
-        : "已找到道路位置（非精確門牌），請確認地圖標記。";
+        : location.approximate
+          ? "已使用相近地址定位（非精確門牌），請確認地圖標記。"
+          : "已找到道路位置（非精確門牌），請確認地圖標記。";
     } catch (error) {
       $("form-message").textContent = error.message || "地址定位失敗，請檢查地址或在地圖手動選點。";
     } finally {
@@ -461,10 +523,16 @@
         location = {
           lat: Number(latValue),
           lng: Number(lngValue),
+          exact: true,
           manualFallbackMessage: "已使用手動座標定位；地址文字仍會保存在店家資料中。"
         };
       } else if (address && geocodedAddress === address && latValue && lngValue) {
-        location = { lat: Number(latValue), lng: Number(lngValue) };
+        location = {
+          lat: Number(latValue),
+          lng: Number(lngValue),
+          exact: geocodedExact,
+          approximate: !geocodedExact
+        };
       } else if (address) {
         try {
           location = await geocodeStoreAddress(address);
@@ -477,9 +545,14 @@
           };
         }
       } else if (latValue && lngValue) {
-        location = { lat: Number(latValue), lng: Number(lngValue) };
+        location = { lat: Number(latValue), lng: Number(lngValue), exact: true };
       } else if (oldStore) {
-        location = { lat: Number(oldStore.lat), lng: Number(oldStore.lng) };
+        location = {
+          lat: Number(oldStore.lat),
+          lng: Number(oldStore.lng),
+          exact: !oldStore.locationIssue,
+          approximate: Boolean(oldStore.locationIssue)
+        };
       } else {
         throw new Error("請輸入店家地址，或在地圖選點／填寫經緯度。");
       }
@@ -497,6 +570,11 @@
       delivery: $("field-delivery").value.trim(),
       lat: location.lat,
       lng: location.lng,
+      locationIssue: manualCoordinates || location.exact
+        ? ""
+        : location.approximate
+          ? "以相近地址定位，請管理者確認地圖標記或手動選點。"
+          : oldStore?.locationIssue || "僅定位到道路位置，請管理者確認地圖標記或手動選點。",
       source: oldStore?.source || (id.startsWith("nidin-") ? "nidin" : id.startsWith("osm-") ? "osm" : "custom")
     };
     if (!Number.isFinite(store.lat) || !Number.isFinite(store.lng) || Math.abs(store.lat) > 90 || Math.abs(store.lng) > 180) {
@@ -508,7 +586,16 @@
     let success;
     if (store.source === "osm" || store.source === "nidin") {
       const overrides = readStorage(STORAGE_KEYS.storeOverrides, {});
-      overrides[id] = { name, url, address, minimum: store.minimum, delivery: store.delivery, lat: store.lat, lng: store.lng };
+      overrides[id] = {
+        name,
+        url,
+        address,
+        minimum: store.minimum,
+        delivery: store.delivery,
+        lat: store.lat,
+        lng: store.lng,
+        locationIssue: store.locationIssue
+      };
       success = writeStorage(STORAGE_KEYS.storeOverrides, overrides);
     } else {
       const customStores = readStorage(STORAGE_KEYS.customStores, []);
@@ -587,7 +674,7 @@
   }
 
   function exportStores() {
-    const headers = ["store_id", "name", "address", "url", "latitude", "longitude", "distance_km", "minimum_order", "delivery_notes"];
+    const headers = ["store_id", "name", "address", "url", "latitude", "longitude", "distance_km", "minimum_order", "delivery_notes", "location_issue"];
     const rows = [headers, ...getStoreDatabase().map((store) => [
       store.id,
       store.name,
@@ -595,9 +682,12 @@
       store.url || "",
       store.lat,
       store.lng,
-      store.nidinDistance ?? distanceKm(center, { lat: Number(store.lat), lng: Number(store.lng) }).toFixed(1),
+      store.nidinDistance ?? (store.lat != null && store.lng != null && Number.isFinite(Number(store.lat)) && Number.isFinite(Number(store.lng))
+        ? distanceKm(center, { lat: Number(store.lat), lng: Number(store.lng) }).toFixed(1)
+        : ""),
       store.minimum ?? "",
-      store.delivery || ""
+      store.delivery || "",
+      store.locationIssue || ""
     ])];
     downloadCsv(`fengyuan-tea-stores-${new Date().toISOString().slice(0, 10)}.csv`, rows);
     setCsvMessage(`已匯出 ${rows.length - 1} 家店。請保留 store_id 欄位，以便更新原有店家。`);
@@ -693,7 +783,8 @@
         line,
         nidinDistance: distance,
         minimum,
-        delivery: record.delivery_notes || ""
+        delivery: record.delivery_notes || "",
+        locationIssue: record.location_issue || ""
       };
     });
   }
@@ -718,7 +809,8 @@
         lat: record.lat,
         lng: record.lng,
         minimum: record.minimum,
-        delivery: record.delivery
+        delivery: record.delivery,
+        locationIssue: record.locationIssue || ""
       };
       if (seededIds.has(id)) {
         if (record.nidinDistance !== null) data.nidinDistance = record.nidinDistance;
@@ -760,24 +852,33 @@
     try {
       const records = parseCsv(await file.text());
       let geocodedCount = 0;
+      let failedGeocodeCount = 0;
+      let reviewGeocodeCount = 0;
       for (let index = 0; index < records.length; index += 1) {
         const record = records[index];
         if (!record.address) continue;
-        if (geocodedCount > 0) await new Promise((resolve) => window.setTimeout(resolve, 1100));
+        if (geocodedCount + failedGeocodeCount > 0) await new Promise((resolve) => window.setTimeout(resolve, 1100));
         setCsvMessage(`正在定位第 ${index + 1} / ${records.length} 家地址…`);
         try {
           const location = await geocodeStoreAddress(record.address);
           record.lat = location.lat;
           record.lng = location.lng;
+          record.locationIssue = location.exact
+            ? ""
+            : `第 ${record.line} 列地址僅定位到${location.approximate ? "相近位置" : "道路位置"}，請確認地圖標記或手動選點。`;
+          geocodedCount += 1;
+          if (!location.exact) reviewGeocodeCount += 1;
         } catch (error) {
-          throw new Error(`第 ${record.line} 列地址定位失敗：${error.message}`);
+          record.locationIssue = `第 ${record.line} 列地址定位失敗：${error.message}`;
+          failedGeocodeCount += 1;
         }
-        geocodedCount += 1;
       }
       saveImportedStoreDatabase(records);
       searchStores();
       const geocodeNote = geocodedCount ? `，已定位 ${geocodedCount} 個地址` : "";
-      setCsvMessage(`匯入完成：已更新 ${records.length} 家店${geocodeNote}。未列在 CSV 的店家已從目前名單移除。`);
+      const reviewNote = reviewGeocodeCount ? `；${reviewGeocodeCount} 家位置待確認，請查看管理清單中的提示` : "";
+      const failureNote = failedGeocodeCount ? `；${failedGeocodeCount} 家地址待修正，請查看管理清單中的提示` : "";
+      setCsvMessage(`匯入完成：已更新 ${records.length} 家店${geocodeNote}${reviewNote}${failureNote}。未列在 CSV 的店家已從目前名單移除。`);
     } catch (error) {
       console.error("Could not import store CSV", error);
       setCsvMessage(error.message || "CSV 匯入失敗，請檢查檔案格式。", true);
@@ -848,12 +949,14 @@
     $("field-address").addEventListener("input", () => {
       manualCoordinates = false;
       geocodedAddress = "";
+      geocodedExact = false;
     });
     ["field-lat", "field-lng"].forEach((fieldId) => {
       $(fieldId).addEventListener("focus", enableMapPicker);
       $(fieldId).addEventListener("input", () => {
         manualCoordinates = true;
         geocodedAddress = "";
+        geocodedExact = false;
       });
     });
     document.addEventListener("keydown", (event) => {
