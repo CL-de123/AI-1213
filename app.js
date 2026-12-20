@@ -323,6 +323,19 @@
           <button class="button button-quiet edit-store" type="button" data-store-id="${escapeHtml(store.id)}">編輯</button>
         </div>`).join("")
       : '<div class="empty-state">目前沒有可管理的店家。</div>';
+    positionStoreForm();
+  }
+
+  function positionStoreForm() {
+    const form = $("store-form");
+    if (form.hidden) return;
+    const list = $("admin-store-list");
+    const storeId = $("edit-store-id").value;
+    const editButton = [...list.querySelectorAll(".edit-store")]
+      .find((button) => button.dataset.storeId === storeId);
+    const row = editButton?.closest(".admin-store-row");
+    if (row) row.insertAdjacentElement("afterend", form);
+    else list.append(form);
   }
 
   function openForm(store) {
@@ -341,7 +354,7 @@
     $("field-lat").value = store?.lat ?? "";
     $("field-lng").value = store?.lng ?? "";
     $("delete-store").hidden = !store;
-    $("store-form").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    positionStoreForm();
   }
 
   function normalizedHouseNumber(value) {

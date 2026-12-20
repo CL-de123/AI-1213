@@ -149,6 +149,7 @@ h2 { margin: 0; font-size: 19px; letter-spacing: -.04em; }
 .admin-store-row span { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
 .admin-store-row span.admin-store-issue { color: #a84735; overflow-wrap: anywhere; }
 .store-form { margin-top: 16px; padding: 18px; border: 1px solid #e4eae2; border-radius: 13px; background: #fbfcfa; }
+.admin-store-list .store-form { margin-top: 0; }
 .store-form h3 { margin: 0 0 14px; font-size: 14px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .address-field { grid-column: 1 / -1; }
